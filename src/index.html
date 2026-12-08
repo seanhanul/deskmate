@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'">
+  <title>DeskMate</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <header class="titlebar">
+      <div class="brand">
+        <div class="logo"></div>
+        <div class="brand-text">
+          <div class="brand-sub" id="today-line"></div>
+          <div class="brand-main" id="greet-line">DeskMate</div>
+        </div>
+      </div>
+      <div class="win-btns">
+        <button class="icon-btn" id="btn-mini" title="미니 모드"></button>
+        <button class="icon-btn" id="btn-pin" title="항상 위에 고정"></button>
+        <button class="icon-btn" id="btn-close" title="숨기기 (트레이 아이콘으로 다시 열기)"></button>
+      </div>
+    </header>
+    <nav class="tabs" id="tabs"></nav>
+    <main id="view"></main>
+    <footer class="statusbar">
+      <span id="sync-dot" class="dot"></span>
+      <span id="sync-text">준비됨</span>
+      <button class="link-btn" id="btn-refresh">새로고침</button>
+    </footer>
+  </div>
+  <div id="mini" class="minibar">
+    <div class="mini-items" id="mini-items"></div>
+    <div class="win-btns">
+      <button class="icon-btn" id="btn-mini-pomo" title="집중 타이머 시작/일시정지"></button>
+      <button class="icon-btn" id="btn-expand" title="펼치기"></button>
+    </div>
+  </div>
+  <div id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
