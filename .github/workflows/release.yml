@@ -30,7 +30,7 @@ jobs:
           CSEC: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
           if (-not $env:CID -or -not $env:CSEC) { throw "GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET secret is missing" }
-          @{ clientId = $env:CID; clientSecret = $env:CSEC } | ConvertTo-Json | Set-Content -Encoding utf8NoBOM oauth.json
+          @{ clientId = $env:CID.Trim(); clientSecret = $env:CSEC.Trim() } | ConvertTo-Json -Compress | Set-Content -Encoding utf8NoBOM oauth.json
 
       - name: Build
         run: npx electron-builder --win --publish never

@@ -203,8 +203,12 @@ let BUILTIN = {};
 try { BUILTIN = JSON.parse(fs.readFileSync(path.join(__dirname, 'oauth.json'), 'utf8')); } catch {}
 function googleClient() {
   const s = readSecrets();
-  if (s.googleClientId && s.googleClientSecret) return { id: s.googleClientId, secret: s.googleClientSecret, custom: true };
-  if (BUILTIN.clientId && BUILTIN.clientSecret) return { id: BUILTIN.clientId, secret: BUILTIN.clientSecret, custom: false };
+  const bId = String(BUILTIN.clientId || '').trim(), bSec = String(BUILTIN.clientSecret || '').trim();
+  const cId = String(s.googleClientId || '').trim(), cSec = String(s.googleClientSecret || '').trim();
+  // 직접 입력한 클라이언트는 내장 클라이언트와 다른 ID일 때만 사용 (예전 버전에서 입력한 값이 남아 있어도 내장값 우선)
+  if (cId && cSec && cId !== bId) return { id: cId, secret: cSec, custom: true };
+  if (bId && bSec) return { id: bId, secret: bSec, custom: false };
+  if (cId && cSec) return { id: cId, secret: cSec, custom: true };
   return null;
 }
 
