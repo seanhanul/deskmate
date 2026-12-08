@@ -620,7 +620,7 @@ function applySettings() {
   win.setAlwaysOnTop(!!data.settings.alwaysOnTop, 'floating');
   win.setOpacity(Math.min(1, Math.max(0.3, Number(data.settings.opacity) || 1)));
   if (process.platform === 'win32' && app.isPackaged) {
-    app.setLoginItemSettings({ openAtLogin: !!data.settings.autoLaunch, path: process.execPath, args: ['--autostart'] });
+    app.setLoginItemSettings({ openAtLogin: !!data.settings.autoLaunch, path: process.env.PORTABLE_EXECUTABLE_FILE || process.execPath, args: ['--autostart'] });
   }
 }
 

@@ -1,0 +1,58 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Write OAuth client (from repository secrets)
+        shell: pwsh
+        env:
+          CID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          CSEC: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          if (-not $env:CID -or -not $env:CSEC) { throw "GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET secret is missing" }
+          @{ clientId = $env:CID; clientSecret = $env:CSEC } | ConvertTo-Json | Set-Content -Encoding utf8NoBOM oauth.json
+
+      - name: Build
+        run: npx electron-builder --win --publish never
+
+      - name: Zip portable folder
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          Rename-Item dist/win-unpacked DeskMate
+          Compress-Archive -Path dist/DeskMate -DestinationPath "dist/DeskMate-$v-win64.zip"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/DeskMate-Setup-*.exe
+            dist/DeskMate-Portable-*.exe
+            dist/DeskMate-*-win64.zip
+          body: |
+            ## 설치
+            - **DeskMate-Setup**: 설치형입니다. 대부분 이걸 받으면 됩니다.
+            - **DeskMate-Portable**: 설치 없이 바로 실행하는 단일 파일입니다.
+            - **win64.zip**: 압축을 풀고 DeskMate.exe를 실행하는 폴더형입니다.
+
+            처음 실행할 때 SmartScreen 창이 나오면 "추가 정보"를 누른 뒤 "실행"을 누르세요.
+            실행 후 설정 탭에서 "Google 계정 연결"을 누르면 됩니다.
+
+            자세한 안내: https://seanhanul.github.io/deskmate/
