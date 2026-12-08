@@ -36,7 +36,7 @@
     <p>사용자가 직접 만든 Notion 통합 토큰으로, 사용자가 그 통합에 연결하고 앱에 추가한 페이지와 데이터베이스만 읽고 수정합니다.</p>
 
     <h3>날씨</h3>
-    <p>사용자가 고른 지역의 위도와 경도를 날씨 정보 제공처인 Open-Meteo로 보내 예보를 받아옵니다. 지역을 검색할 때는 입력한 지역 이름을 Open-Meteo 지역 검색에 보냅니다. 사용자의 실제 위치(GPS, IP 기반 위치)는 수집하지 않습니다.</p>
+    <p>사용자가 고른 지역의 위도와 경도를 날씨 정보 제공처인 Open-Meteo로 보내 예보를 받아옵니다. 지역을 검색할 때는 입력한 지역 이름(예: 동 이름)을 OpenStreetMap Nominatim과 Open-Meteo 지역 검색에 보냅니다. 사용자의 실제 위치(GPS, IP 기반 위치)는 수집하지 않습니다.</p>
 
     <h3>앱에 직접 입력한 정보</h3>
     <p>메모, D-day, 집중 타이머 기록, 설정값은 사용자 PC에만 저장됩니다.</p>
@@ -54,6 +54,7 @@
       <li>Google (accounts.google.com, oauth2.googleapis.com, www.googleapis.com, tasks.googleapis.com): 로그인과 캘린더, 할 일 처리</li>
       <li>Notion (api.notion.com): 사용자가 연결한 노션 페이지 처리</li>
       <li>Open-Meteo (api.open-meteo.com, geocoding-api.open-meteo.com): 날씨와 지역 검색</li>
+      <li>OpenStreetMap Nominatim (nominatim.openstreetmap.org): 동 이름 지역 검색</li>
     </ul>
 
     <h2>4. Google API 서비스 사용자 데이터 정책 준수</h2>
@@ -93,7 +94,7 @@
     <h3>Notion data (optional)</h3>
     <p>Using an internal integration token created by the user, the app reads and edits only the pages and databases that the user has connected to that integration and added to the app.</p>
     <h3>Weather</h3>
-    <p>The latitude and longitude of the region chosen by the user are sent to Open-Meteo to retrieve forecasts. The user's actual location is not collected.</p>
+    <p>The latitude and longitude of the region chosen by the user are sent to Open-Meteo to retrieve forecasts. When searching for a region, the typed place name is sent to OpenStreetMap Nominatim and Open-Meteo geocoding. The user's actual location is not collected.</p>
 
     <h2>2. Storage</h2>
     <ul>
@@ -103,7 +104,7 @@
     </ul>
 
     <h2>3. Transfer and sharing</h2>
-    <p>The app communicates directly from the user's PC only with Google, Notion and Open-Meteo as listed above. No user data is sent to the developer or any other third party, and no data is sold. The app contains no advertising, analytics or tracking.</p>
+    <p>The app communicates directly from the user's PC only with Google, Notion, Open-Meteo and OpenStreetMap Nominatim as listed above. No user data is sent to the developer or any other third party, and no data is sold. The app contains no advertising, analytics or tracking.</p>
 
     <h2>4. Google API Services User Data Policy</h2>
     <div class="box">DeskMate's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. Google user data is used only to provide the display and user-requested editing features described above. It is never used for advertising, credit evaluation, sale, or training AI models, and no human reads it.</div>

@@ -33,7 +33,6 @@ const I = {
 const TABS = [
   { id: 'todo', label: '오늘', icon: I.todo },
   { id: 'cal', label: '달력', icon: I.cal },
-  { id: 'focus', label: '집중', icon: I.focus },
   { id: 'notion', label: '노션', icon: I.notion },
   { id: 'memo', label: '메모', icon: I.memo },
   { id: 'dday', label: 'D-day', icon: I.dday },
@@ -208,7 +207,6 @@ function renderHeader() {
   const evs = S.events.filter(e => eventDays(e).includes(todayStr())).length;
   let line = 'DeskMate';
   if (S.g.connected) line = left || evs ? `오늘 할 일 ${left}개, 일정 ${evs}개` : '오늘 남은 할 일 없음';
-  if (P.running) line = `${P.mode === 'focus' ? '집중' : '휴식'} 중 ${pomoFmt(pomoRemain())}`;
   $('#greet-line').textContent = line;
 }
 
@@ -218,7 +216,7 @@ function render() {
   const v = $('#view');
   const st = v.scrollTop;
   const mst = $('.modal-body')?.scrollTop || 0;
-  const fn = { todo: vTodo, cal: vCal, focus: vFocus, notion: vNotion, memo: vMemo, dday: vDday, set: vSet }[S.tab];
+  const fn = { todo: vTodo, cal: vCal, notion: vNotion, memo: vMemo, dday: vDday, set: vSet }[S.tab];
   v.classList.toggle('fit', S.tab === 'todo');
   v.innerHTML = fn();
   if (S.tab === S._lastTab) v.scrollTop = st;
@@ -285,9 +283,34 @@ function topTiles() {
   const dd = pinned
     ? `<button class="tile click" data-a="goto" data-tab="dday"><div class="label">${esc(pinned.name)}</div><div class="value">${ddayText(pinned.date)}</div><div class="sub">${dayLabel(pinned.date)}</div></button>`
     : `<button class="tile click" data-a="goto" data-tab="dday"><div class="label">D-day</div><div class="value" style="font-size:13px">추가하기</div></button>`;
-  const [eh, em] = (S.settings.workEnd || '18:00').split(':');
-  const lv = `<div class="tile"><div class="label">퇴근까지</div><div class="value" id="leave-left">${leaveText().replace(/(\d+)시간 (\d+)분/, (_, h, m) => `${h}:${pad(m)}`)}</div><div class="sub">${eh}:${em} 퇴근</div></div>`;
-  return `<div class="tiles">${wx}${dd}${lv}</div>`;
+  return `<div class="tiles tiles2">${wx}${dd}</div>`;
+}
+
+// ---------- 출퇴근 진행 (출근길 걷기형) ----------
+function workState() {
+  const now = new Date();
+  const days = S.settings.workDays || [1, 2, 3, 4, 5];
+  const [sh, sm] = (S.settings.workStart || '09:00').split(':').map(Number);
+  const [eh, em] = (S.settings.workEnd || '18:00').split(':').map(Number);
+  const start = new Date(now); start.setHours(sh, sm, 0, 0);
+  const end = new Date(now); end.setHours(eh, em, 0, 0);
+  const fmt = (ms) => { const t = Math.max(0, Math.ceil(ms / 60000)); const h = Math.floor(t / 60), m = t % 60; return h ? `${h}시간 ${m}분` : `${m}분`; };
+  if (!days.includes(now.getDay())) return { state: 'off', p: 1, title: '오늘은 쉬는 날', mini: '<b>쉬는 날</b>' };
+  if (end <= start) return { state: 'off', p: 0, title: '출퇴근 시간을 확인해 주세요', mini: '' };
+  if (now < start) return { state: 'before', p: 0, title: `출근까지 ${fmt(start - now)}`, mini: `출근까지 <b>${fmt(start - now)}</b>` };
+  if (now >= end) return { state: 'done', p: 1, title: '퇴근 완료', mini: '<b>퇴근 완료</b>' };
+  const p = (now - start) / (end - start);
+  return { state: 'work', p, pct: Math.floor(p * 100), title: `퇴근까지 ${fmt(end - now)}`, mini: `퇴근 <b>${fmt(end - now)}</b>` };
+}
+const HOME_SVG = '<svg class="home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>';
+function workCard() {
+  const w = workState(), s = S.settings;
+  const img = s.walkerImg || '../assets/icon.png';
+  return `<div class="card work" id="work-card" style="--p:${w.p.toFixed(4)}">
+    <div class="top"><span class="big">${w.title}</span><span class="pct">${w.state === 'work' ? w.pct + '%' : ''}</span></div>
+    <div class="road"><div class="startp"></div><div class="line"></div><div class="done"></div>
+      <div class="walker ${w.state}"><img src="${esc(img)}" alt=""></div>${HOME_SVG}</div>
+    <div class="ends"><span>출근 <b>${esc(s.workStart || '09:00')}</b></span><span>퇴근 <b>${esc(s.workEnd || '18:00')}</b></span></div></div>`;
 }
 
 function todayEvents() {
@@ -308,7 +331,7 @@ function todayEvents() {
 }
 
 function vTodo() {
-  let h = `<div class="today">${topTiles()}`;
+  let h = `<div class="today">${topTiles()}${workCard()}`;
   if (!S.g.connected) return h + needGoogle() + '</div>' + (S.wxPopup ? wxPopup() : '');
   const d = S.todoDate, rel = relLabel(d), t = todayStr();
   if (d === t) h += todayEvents();
@@ -457,125 +480,20 @@ function weatherCard() {
     <div class="small faint" style="margin-top:6px">내일 ${wxInfo(dl.weather_code[1]).icon} ${wxInfo(dl.weather_code[1]).text}, ${Math.round(dl.temperature_2m_min[1])}° / ${Math.round(dl.temperature_2m_max[1])}°, 강수 ${dl.precipitation_probability_max[1] ?? 0}%</div></div>`;
 }
 
-// ---------- 집중 타이머 ----------
-const P = { mode: 'focus', running: false, endAt: 0, remain: 0, round: 0, taskId: '' };
-const pomoCfg = () => S.settings.pomo || { focus: 25, short: 5, long: 15, longEvery: 4, autoStart: false, sound: true };
-function pomoLen(m) { const p = pomoCfg(); return (m === 'focus' ? p.focus : m === 'short' ? p.short : p.long) * 60000; }
-function pomoRemain() { return P.running ? Math.max(0, P.endAt - Date.now()) : (P.remain || pomoLen(P.mode)); }
-function pomoFmt(ms) { const s = Math.ceil(ms / 1000); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; }
-const modeName = (m) => m === 'focus' ? '집중' : m === 'short' ? '짧은 휴식' : '긴 휴식';
-
-function pomoStart() {
-  if (P.running) return;
-  P.endAt = Date.now() + pomoRemain(); P.running = true; pomoRefresh(true);
-}
-function pomoPause() { if (!P.running) return; P.remain = pomoRemain(); P.running = false; pomoRefresh(true); }
-function pomoToggle() { P.running ? pomoPause() : pomoStart(); }
-function pomoReset() { P.running = false; P.remain = pomoLen(P.mode); pomoRefresh(true); }
-function pomoSetMode(m) { P.mode = m; P.running = false; P.remain = pomoLen(m); pomoRefresh(true); }
-
-function beep() {
-  if (!pomoCfg().sound) return;
-  try {
-    const ctx = new AudioContext();
-    [0, 0.25, 0.5].forEach((t, i) => {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.value = i === 2 ? 1046 : 880; o.type = 'sine';
-      g.gain.setValueAtTime(0.0001, ctx.currentTime + t);
-      g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.2);
-      o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.22);
-    });
-    setTimeout(() => ctx.close(), 1200);
-  } catch {}
-}
-
-async function pomoDone(skipped) {
-  const cfg = pomoCfg();
-  const wasFocus = P.mode === 'focus';
-  if (wasFocus && !skipped) {
-    const t = todayStr(); const d = S.focus.days[t] || { min: 0, sessions: 0 };
-    d.min += cfg.focus; d.sessions += 1; S.focus.days[t] = d;
-    // 오래된 기록 정리 (90일)
-    const cut = addDays(t, -90); for (const k of Object.keys(S.focus.days)) if (k < cut) delete S.focus.days[k];
-    saveKey('focus');
-    P.round += 1;
-  }
-  const next = wasFocus ? (P.round > 0 && P.round % cfg.longEvery === 0 ? 'long' : 'short') : 'focus';
-  if (!skipped) {
-    const task = P.taskId && S.tasks.find(x => x.id === P.taskId);
-    call('notify', wasFocus
-      ? { title: '집중 끝', body: `${task ? task.title + ' ' : ''}${cfg.focus}분 집중했습니다. ${modeName(next)} ${next === 'long' ? cfg.long : cfg.short}분` }
-      : { title: '휴식 끝', body: `다시 ${cfg.focus}분 집중해 볼까요?` });
-    beep();
-  }
-  P.mode = next; P.running = false; P.remain = pomoLen(next);
-  if (cfg.autoStart && !skipped) pomoStart(); else pomoRefresh(true);
-}
-
-function pomoTick() {
-  if (!P.running) return;
-  if (pomoRemain() <= 0) { pomoDone(false); return; }
-  pomoRefresh(false);
-}
-
-function pomoRefresh(full) {
-  const rem = pomoRemain(), len = pomoLen(P.mode);
-  const txt = pomoFmt(rem);
-  call('tray:tip', { text: P.running ? `DeskMate ${modeName(P.mode)} ${txt}` : 'DeskMate' });
-  if (document.body.classList.contains('mini-mode')) { renderMini(); return; }
-  if (full) { render(); return; }
-  renderHeader();
-  const t = $('#pomo-time'); if (t) t.textContent = txt;
-  const ring = $('#pomo-arc'); if (ring) ring.style.strokeDashoffset = String(ring.dataset.c * (rem / len));
-}
-
-function vFocus() {
-  const cfg = pomoCfg();
-  const len = pomoLen(P.mode), rem = pomoRemain();
-  const R = 92, C = 2 * Math.PI * R;
-  const color = P.mode === 'focus' ? 'var(--accent)' : 'var(--ok)';
-  const label = P.mode === 'focus' ? `집중 ${(P.round % cfg.longEvery) + 1}/${cfg.longEvery}` : modeName(P.mode);
-  const t = todayStr();
-  const todayLog = S.focus.days[t] || { min: 0, sessions: 0 };
-  const cand = S.tasks.filter(x => !x.done && !x.parent && (x.due === t || !x.due || x.due < t));
-  let h = `<div class="card">
-    <div class="mode-chips">${['focus', 'short', 'long'].map(m => `<button class="chip ${P.mode === m ? 'active' : ''}" data-a="pomo-mode" data-m="${m}">${modeName(m)}</button>`).join('')}</div>
-    <div class="pomo-ring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--line)" stroke-width="9"/>
-      <circle id="pomo-arc" data-c="${C}" cx="100" cy="100" r="${R}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" style="stroke-dashoffset:${C * (rem / len)};transition:stroke-dashoffset 1s linear"/></svg>
-      <div class="center"><div class="pomo-time" id="pomo-time">${pomoFmt(rem)}</div><div class="pomo-label">${label}</div></div></div>
-    <div class="pomo-btns"><button class="btn line" data-a="pomo-reset">초기화</button><button class="btn" data-a="pomo-toggle">${P.running ? '일시정지' : rem < len ? '계속' : '시작'}</button><button class="btn line" data-a="pomo-skip">건너뛰기</button></div>
-    ${cand.length ? `<div class="field" style="margin-top:10px"><label>집중할 할 일 (선택)</label><select class="input" data-change="pomo-task"><option value="">선택 안 함</option>${cand.map(x => `<option value="${esc(x.id)}" ${x.id === P.taskId ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select></div>` : ''}
-    ${P.taskId && S.tasks.find(x => x.id === P.taskId && !x.done) ? `<div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn ghost" data-a="pomo-task-done">이 할 일 완료 처리</button></div>` : ''}
-  </div>`;
-  const days = [...Array(7)].map((_, i) => addDays(t, i - 6));
-  const max = Math.max(cfg.focus, ...days.map(d => (S.focus.days[d] || {}).min || 0));
-  const week = days.reduce((a, d) => a + ((S.focus.days[d] || {}).min || 0), 0);
-  h += `<div class="card"><div class="row between"><h3 style="margin:0">집중 기록</h3><span class="small muted">이번 7일 ${Math.floor(week / 60)}시간 ${week % 60}분</span></div>
-    <div class="mini-cards" style="margin:10px 0 0"><div class="mini"><div class="label">오늘 집중</div><div class="value">${todayLog.sessions}회</div></div><div class="mini"><div class="label">오늘 시간</div><div class="value">${Math.floor(todayLog.min / 60) ? Math.floor(todayLog.min / 60) + '시간 ' : ''}${todayLog.min % 60}분</div></div></div>
-    <div class="bars">${days.map(d => { const m = (S.focus.days[d] || {}).min || 0; return `<div class="b ${d === t ? 'today' : ''}" title="${m}분"><span>${m ? m : ''}</span><i style="height:${Math.round(m / max * 60)}px"></i><span>${DOW[parseYmd(d).getDay()]}</span></div>`; }).join('')}</div>
-    <div class="small faint" style="text-align:center;margin-top:8px">집중 ${cfg.focus}분, 휴식 ${cfg.short}분, ${cfg.longEvery}회마다 ${cfg.long}분 긴 휴식 (설정에서 변경)</div></div>`;
-  return h;
-}
-
 // ---------- 미니 모드 ----------
 function renderMini() {
   if (!document.body.classList.contains('mini-mode')) return;
   const items = [];
-  const len = pomoLen(P.mode), rem = pomoRemain();
-  if (P.running || rem < len) {
-    items.push(`<div class="mi pomo">${P.mode === 'focus' ? '집중' : '휴식'} <b>${pomoFmt(rem)}</b>${P.running ? '' : ' <span class="faint">일시정지</span>'}</div>`);
-  } else if (S.g.connected) {
+  if (S.g.connected) {
     const now = new Date();
     const next = S.events.filter(e => !e.allDay && eventDays(e).includes(todayStr()) && new Date(e.end) > now)[0];
     items.push(next ? `<div class="mi"><b>${timeOf(next.start)}</b><span class="ellipsis">${esc(next.title)}</span></div>` : `<div class="mi faint">남은 일정 없음</div>`);
   }
   if (S.wx) { const c = S.wx.current; items.push(`<div class="mi">${wxInfo(c.weather_code, c.is_day).icon}<b>${Math.round(c.temperature_2m)}°</b></div>`); }
-  const lv = leaveText().replace(/(\d+)시간 (\d+)분/, (_, h, m) => `${h}:${pad(m)}`);
-  items.push(`<div class="mi">퇴근 <b>${lv}</b></div>`);
+  const ws = workState();
+  items.push(`<div class="mi">${ws.mini}</div>`);
   if (S.g.connected) { const left = S.tasks.filter(x => !x.done && x.due === todayStr()).length; items.push(`<div class="mi">할 일 <b>${left}</b></div>`); }
   $('#mini-items').innerHTML = items.join('<span class="sep"></span>');
-  $('#btn-mini-pomo').innerHTML = P.running ? I.pause : I.play;
 }
 async function setMiniMode(on) {
   await call('win:mini', { on });
@@ -703,23 +621,18 @@ function vSet() {
     <div class="set-row"><span>테마 색</span><div class="swatches">${Object.entries(ACCENTS).map(([k, c]) => `<button class="swatch ${s.accent === k ? 'on' : ''}" style="background:${c}" data-a="set-accent" data-k="${k}"></button>`).join('')}</div></div>
     <div class="set-row"><span>윈도우 시작 시 자동 실행</span>${sw(s.autoLaunch, 'set-toggle', 'data-k="autoLaunch"')}</div>
   </div>
-  <div class="card"><h3>퇴근 카운트다운</h3>
+  <div class="card"><h3>출퇴근</h3>
+    <div class="set-row"><span>출근 시간</span><input class="input" type="time" value="${esc(s.workStart || '09:00')}" data-change="set-workstart" style="width:130px"></div>
     <div class="set-row"><span>퇴근 시간</span><input class="input" type="time" value="${esc(s.workEnd)}" data-change="set-workend" style="width:130px"></div>
     <div class="set-row"><span>근무 요일</span><div class="dow-toggle">${DOW.map((d, i) => `<button class="${(s.workDays || []).includes(i) ? 'on' : ''}" data-a="set-dow" data-i="${i}">${d}</button>`).join('')}</div></div>
+    <div class="set-row"><span>출근길 이미지</span><div class="row"><img src="${esc(s.walkerImg || '../assets/icon.png')}" style="width:28px;height:28px;object-fit:contain">
+      <label class="btn line" style="cursor:pointer">바꾸기<input type="file" accept="image/*" data-change="walker-file" style="display:none"></label>
+      ${s.walkerImg ? '<button class="btn line" data-a="walker-reset">기본</button>' : ''}</div></div>
   </div>`;
 
-  const pc = pomoCfg();
-  h += `<div class="card"><h3>집중 타이머</h3>
-    <div class="set-row"><span>집중 시간(분)</span><input class="input num-in" type="number" min="1" max="180" value="${pc.focus}" data-change="pomo-num" data-k="focus"></div>
-    <div class="set-row"><span>짧은 휴식(분)</span><input class="input num-in" type="number" min="1" max="60" value="${pc.short}" data-change="pomo-num" data-k="short"></div>
-    <div class="set-row"><span>긴 휴식(분)</span><input class="input num-in" type="number" min="1" max="90" value="${pc.long}" data-change="pomo-num" data-k="long"></div>
-    <div class="set-row"><span>긴 휴식 간격(집중 횟수)</span><input class="input num-in" type="number" min="2" max="10" value="${pc.longEvery}" data-change="pomo-num" data-k="longEvery"></div>
-    <div class="set-row"><span>다음 단계 자동 시작</span>${sw(pc.autoStart, 'pomo-opt', 'data-k="autoStart"')}</div>
-    <div class="set-row"><span>끝날 때 소리</span>${sw(pc.sound, 'pomo-opt', 'data-k="sound"')}</div>
-  </div>
-  <div class="card"><h3>날씨</h3>
+  h += `  <div class="card"><h3>날씨</h3>
     <div class="set-row"><span>지역</span><span class="bold">${esc((s.weather || {}).name || '없음')}</span></div>
-    <div class="add-bar"><input class="input grow" id="wx-q" placeholder="도시나 구 이름 (예: 수원, 강남구)" data-enter="wx-search"><button class="btn line" data-a="wx-search">검색</button></div>
+    <div class="add-bar"><input class="input grow" id="wx-q" placeholder="동 이름으로 검색 (예: 범어동, 역삼동)" data-enter="wx-search"><button class="btn line" data-a="wx-search">검색</button></div>
     ${S.wxResults ? `<div class="checks" style="margin-top:8px">${S.wxResults.length ? S.wxResults.map((r, i) => `<button class="chip" data-a="wx-pick" data-i="${i}">${esc(r.name)} <span class="faint">${esc(r.admin)}</span></button>`).join('') : '<span class="small faint">검색 결과가 없습니다</span>'}</div>` : ''}
   </div>`;
 
@@ -877,17 +790,6 @@ const actions = {
     render();
   },
 
-  // 집중
-  'pomo-toggle': () => pomoToggle(),
-  'pomo-reset': () => pomoReset(),
-  'pomo-skip': () => pomoDone(true),
-  'pomo-mode': (el) => pomoSetMode(el.dataset.m),
-  'pomo-task-done': async () => {
-    const t = task(P.taskId); if (!t) return;
-    t.done = true; P.taskId = ''; render(); toast('완료 처리했습니다');
-    await busy(() => call('google:updateTask', { listId: S.listId, taskId: t.id, patch: { done: true } }));
-  },
-
   // 날씨
   'wx-open': () => { S.wxPopup = true; render(); },
   'wx-close': (el, e) => { if (el.dataset.self && e.target !== el) return; S.wxPopup = false; render(); },
@@ -971,9 +873,7 @@ const actions = {
     const k = el.dataset.k; S.settings[k] = !S.settings[k]; await saveSettings(); applyTheme(); render();
     if (k === 'showUndatedTasks') render();
   },
-  'pomo-opt': async (el) => {
-    const k = el.dataset.k; S.settings.pomo = { ...pomoCfg(), [k]: !pomoCfg()[k] }; await saveSettings(); render();
-  },
+  'walker-reset': async () => { delete S.settings.walkerImg; await saveSettings(); render(); },
   'set-accent': async (el) => { S.settings.accent = el.dataset.k; await saveSettings(); applyTheme(); render(); },
   'set-dow': async (el) => {
     const i = Number(el.dataset.i); const s = new Set(S.settings.workDays || []);
@@ -1021,12 +921,6 @@ const actions = {
 };
 
 const changes = {
-  'pomo-task': (el) => { P.taskId = el.value; render(); },
-  'pomo-num': async (el) => {
-    const k = el.dataset.k; const v = Math.max(Number(el.min) || 1, Math.min(Number(el.max) || 180, Math.round(Number(el.value) || 0)));
-    const cfg = { ...pomoCfg(), [k]: v }; S.settings.pomo = cfg; el.value = v; await saveSettings();
-    if (!P.running) P.remain = pomoLen(P.mode);
-  },
   'list-change': (el) => { S.listId = el.value; loadGoogle(); },
   'ev-allday': (el) => { $('#ev-times').style.display = el.checked ? 'none' : 'flex'; },
   'n-status': async (el) => {
@@ -1035,6 +929,23 @@ const changes = {
     render();
   },
   'set-workend': async (el) => { S.settings.workEnd = el.value; await saveSettings(); },
+  'set-workstart': async (el) => { S.settings.workStart = el.value; await saveSettings(); },
+  'walker-file': (el) => {
+    const f = el.files && el.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      const im = new Image();
+      im.onload = async () => {
+        const N = 96, c = document.createElement('canvas'); c.width = c.height = N;
+        const k = Math.min(N / im.width, N / im.height), w = im.width * k, h = im.height * k;
+        c.getContext('2d').drawImage(im, (N - w) / 2, (N - h) / 2, w, h);
+        S.settings.walkerImg = c.toDataURL('image/png'); await saveSettings(); render(); toast('이미지를 바꿨습니다');
+      };
+      im.onerror = () => toast('이미지를 읽을 수 없습니다');
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+  },
   'set-tasklist': async (el) => { S.settings.taskListId = el.value; S.listId = el.value; await saveSettings(); loadGoogle(); },
   'set-refresh': async (el) => { S.settings.refreshMin = Number(el.value); await saveSettings(); startTimers(); },
   'v-name': async (el) => { viewById(el.dataset.id).name = el.value.trim() || '이름 없음'; await saveSettings(); },
@@ -1078,7 +989,6 @@ function wire() {
   $('#btn-mini').innerHTML = I.shrink; $('#btn-expand').innerHTML = I.expand;
   $('#btn-mini').onclick = () => setMiniMode(true);
   $('#btn-expand').onclick = () => setMiniMode(false);
-  $('#btn-mini-pomo').onclick = () => pomoToggle();
   $('#mini').addEventListener('dblclick', (e) => { if (!e.target.closest('button')) setMiniMode(false); });
   $('#btn-pin').innerHTML = I.pin; $('#btn-close').innerHTML = I.close;
   $('#btn-pin').onclick = async () => { S.settings.alwaysOnTop = await call('win:pin', { on: !S.settings.alwaysOnTop }); applyTheme(); toast(S.settings.alwaysOnTop ? '항상 위에 고정' : '고정 해제'); };
@@ -1129,13 +1039,12 @@ let timers = [];
 function startTimers() {
   timers.forEach(clearInterval); timers = [];
   timers.push(setInterval(() => {
-    const el = $('#leave-left'); if (el) el.textContent = leaveText().replace(/(\d+)시간 (\d+)분/, (_, h, m) => `${h}:${pad(m)}`);
+    const wc = $('#work-card'); if (wc) wc.outerHTML = workCard();
     renderHeader();
     // 날짜가 바뀌면 오늘로 이동
     if (S._day !== todayStr()) { if (S.todoDate === S._day) S.todoDate = todayStr(); S._day = todayStr(); render(); }
   }, 30000));
   timers.push(setInterval(() => refreshAll(), Math.max(1, S.settings.refreshMin || 5) * 60000));
-  timers.push(setInterval(pomoTick, 1000));
   timers.push(setInterval(renderMini, 30000));
   timers.push(setInterval(loadWeather, 30 * 60000));
 }
@@ -1143,7 +1052,6 @@ function startTimers() {
 async function init() {
   const d = await call('data:get');
   Object.assign(S, { settings: d.settings, memo: d.memo || '', ddays: d.ddays || [], focus: d.focus || { days: {} }, version: d.version });
-  P.remain = pomoLen('focus');
   if (!S.settings.formalV1) { S.settings.accent = 'navy'; S.settings.formalV1 = true; saveSettings(); }
   S._day = todayStr();
   [S.g, S.n] = await Promise.all([call('google:status'), call('notion:status')]);

@@ -599,18 +599,61 @@ function registerIpc() {
   });
   handle('tray:tip', ({ text }) => { tray?.setToolTip(text || 'DeskMate'); return true; });
   handle('weather:get', async ({ lat, lon }) => {
-    const q = new URLSearchParams({
+    const base = {
       latitude: lat, longitude: lon, timezone: 'auto', forecast_days: '2',
       current: 'temperature_2m,apparent_temperature,weather_code,is_day',
       hourly: 'temperature_2m,precipitation_probability,weather_code',
       daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
-    });
-    return httpJSON('https://api.open-meteo.com/v1/forecast?' + q);
+    };
+    const url = (extra) => 'https://api.open-meteo.com/v1/forecast?' + new URLSearchParams({ ...base, ...extra });
+    // 기본 예보(강수확률 포함)와 기상청 고해상도(한반도 1.5km) 예보를 함께 받아 기상청 값을 우선 사용
+    const [def, kma] = await Promise.all([
+      httpJSON(url({})),
+      httpJSON(url({ models: 'kma_seamless' })).catch(() => null)
+    ]);
+    if (!kma) return def;
+    const merge = (a, b) => {
+      if (!a || !b) return a || b;
+      const out = { ...a };
+      for (const k of Object.keys(a)) {
+        if (k === 'time' || k === 'interval') continue;
+        if (Array.isArray(a[k]) && Array.isArray(b[k]) && b[k].length === a[k].length) out[k] = a[k].map((v, i) => (b[k][i] ?? v));
+        else if (!Array.isArray(a[k]) && b[k] != null) out[k] = b[k];
+      }
+      return out;
+    };
+    const sameHours = JSON.stringify(def.hourly?.time) === JSON.stringify(kma.hourly?.time);
+    return {
+      ...def,
+      current: merge(def.current, kma.current),
+      hourly: sameHours ? merge(def.hourly, kma.hourly) : def.hourly,
+      daily: merge(def.daily, kma.daily),
+      source: 'kma'
+    };
   });
   handle('weather:search', async ({ name }) => {
-    const q = new URLSearchParams({ name, count: '8', language: 'ko', format: 'json' });
-    const r = await httpJSON('https://geocoding-api.open-meteo.com/v1/search?' + q);
-    return (r.results || []).map(x => ({ name: x.name, admin: [x.admin1, x.country].filter(Boolean).join(', '), lat: x.latitude, lon: x.longitude }));
+    const out = [];
+    // 한국 동 단위 검색: OpenStreetMap Nominatim
+    try {
+      const q = new URLSearchParams({ q: name, format: 'jsonv2', addressdetails: '1', limit: '8', 'accept-language': 'ko', countrycodes: 'kr' });
+      const r = await httpJSON('https://nominatim.openstreetmap.org/search?' + q, { headers: { 'User-Agent': 'DeskMate/' + app.getVersion() + ' (https://seanhanul.github.io/deskmate/)' } });
+      for (const x of r || []) {
+        const a = x.address || {};
+        const city = a.city || a.county || a.province || a.state || '';
+        const gu = a.borough || a.city_district || a.district || a.county || '';
+        const dong = a.quarter || a.suburb || a.neighbourhood || a.village || a.town || a.hamlet || '';
+        const parts = [gu !== city ? gu : '', dong].filter(Boolean);
+        const label = parts.length ? parts.join(' ') : (x.name || name);
+        if (!out.find(o => o.name === label)) out.push({ name: label, admin: city, lat: Number(x.lat), lon: Number(x.lon) });
+      }
+    } catch {}
+    // 해외나 결과 없음: Open-Meteo 지역 검색
+    if (!out.length) {
+      const q = new URLSearchParams({ name, count: '8', language: 'ko', format: 'json' });
+      const r = await httpJSON('https://geocoding-api.open-meteo.com/v1/search?' + q);
+      for (const x of r.results || []) out.push({ name: x.name, admin: [x.admin1, x.country].filter(Boolean).join(', '), lat: x.latitude, lon: x.longitude });
+    }
+    return out;
   });
   handle('win:pin', ({ on }) => { data.settings.alwaysOnTop = !!on; win.setAlwaysOnTop(!!on, 'floating'); saveData(); return !!on; });
   handle('open:url', ({ url }) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); return true; });
