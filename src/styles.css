@@ -480,3 +480,7 @@ body.dark .btn:not(.line):not(.danger):not(.ghost), body.dark .chip.active, body
 body.dark .check.on::after { border-color: #121418; }
 body.dark .cal-cell.sel .num { color: #121418 !important; }
 body.dark .cal-cell.sel .marks { color: #121418; }
+
+/* 로고 이미지 */
+img.logo { width: 26px; height: 26px; border-radius: 0; background: none; box-shadow: none; object-fit: contain; }
+img.logo::after { content: none; }
