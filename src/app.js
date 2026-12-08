@@ -41,8 +41,8 @@ const TABS = [
 ];
 
 const ACCENTS = {
-  indigo: '#5b5bd6', blue: '#2f7de0', teal: '#1f9aa0', green: '#2f9e6e',
-  orange: '#e07a2f', pink: '#d6578a', purple: '#8a5bd6', slate: '#5f6673'
+  navy: '#24406e', slate: '#4a5568', charcoal: '#2f3237', indigo: '#454c9c',
+  teal: '#1f6670', green: '#2e6a4b', wine: '#7a2e3d', brown: '#6f5133'
 };
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 const NOTION_COLORS = { default: '#8b8f9c', gray: '#8b8f9c', brown: '#9a6b4f', orange: '#d9730d', yellow: '#cb912f', green: '#448361', blue: '#337ea9', purple: '#9065b0', pink: '#c14c8a', red: '#d44c47' };
@@ -123,11 +123,15 @@ async function saveKey(key) { await call('data:set', { key, value: S[key] }); }
 const saveSettings = () => call('data:set', { key: 'settings', value: S.settings });
 
 function applyTheme() {
-  const c = ACCENTS[S.settings.accent] || ACCENTS.indigo;
+  const c = ACCENTS[S.settings.accent] || ACCENTS.navy;
   document.documentElement.style.setProperty('--accent', c);
-  document.documentElement.style.setProperty('--accent-soft', `color-mix(in srgb, ${c} 13%, white)`);
+  document.documentElement.style.setProperty('--accent-soft', `color-mix(in srgb, ${c} 8%, white)`);
   document.body.classList.toggle('dark', !!S.settings.dark);
-  if (S.settings.dark) document.documentElement.style.setProperty('--accent-soft', `color-mix(in srgb, ${c} 22%, #1f2028)`);
+  if (S.settings.dark) {
+    const cd = `color-mix(in srgb, ${c} 45%, #c9d3e6)`;
+    document.documentElement.style.setProperty('--accent', cd);
+    document.documentElement.style.setProperty('--accent-soft', `color-mix(in srgb, ${c} 25%, #1c1d21)`);
+  }
   $('#btn-pin').classList.toggle('on', !!S.settings.alwaysOnTop);
 }
 
@@ -407,15 +411,26 @@ function calPopup(s) {
 }
 
 // ---------- 날씨 ----------
-const WX = {
-  0: ['맑음', '☀️', '🌙'], 1: ['대체로 맑음', '🌤️', '🌙'], 2: ['구름 조금', '⛅', '☁️'], 3: ['흐림', '☁️'],
-  45: ['안개', '🌫️'], 48: ['안개', '🌫️'], 51: ['이슬비', '🌦️'], 53: ['이슬비', '🌦️'], 55: ['이슬비', '🌦️'],
-  56: ['어는 비', '🌧️'], 57: ['어는 비', '🌧️'], 61: ['비', '🌧️'], 63: ['비', '🌧️'], 65: ['강한 비', '🌧️'],
-  66: ['어는 비', '🌧️'], 67: ['어는 비', '🌧️'], 71: ['눈', '🌨️'], 73: ['눈', '🌨️'], 75: ['많은 눈', '❄️'], 77: ['싸락눈', '🌨️'],
-  80: ['소나기', '🌦️'], 81: ['소나기', '🌧️'], 82: ['강한 소나기', '⛈️'], 85: ['눈 소나기', '🌨️'], 86: ['눈 소나기', '❄️'],
-  95: ['뇌우', '⛈️'], 96: ['우박 뇌우', '⛈️'], 99: ['우박 뇌우', '⛈️']
+const WI = (d) => `<svg class="wi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const WICON = {
+  sun: WI('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>'),
+  moon: WI('<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'),
+  partly: WI('<path d="M8 3.5v1.2M3.5 8h1.2M4.8 4.8l.9.9M11.2 4.8l-.9.9"/><path d="M5.6 10.2A3 3 0 0 1 10.6 7"/><path d="M8 19h9a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.6 1.2A3 3 0 0 0 8 19z"/>'),
+  cloud: WI('<path d="M7 18.5h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.4 1.6A3.3 3.3 0 0 0 7 18.5z"/>'),
+  fog: WI('<path d="M7 13.5h10a4 4 0 0 0 .4-7.9A6 6 0 0 0 6.2 7.2 3.2 3.2 0 0 0 7 13.5z"/><path d="M4 17h16M6 20.5h12"/>'),
+  rain: WI('<path d="M7 14h10a4 4 0 0 0 .4-7.9A6 6 0 0 0 6.2 7.7 3.2 3.2 0 0 0 7 14z"/><path d="M8.5 17l-1 3M12.5 17l-1 3M16.5 17l-1 3"/>'),
+  snow: WI('<path d="M7 14h10a4 4 0 0 0 .4-7.9A6 6 0 0 0 6.2 7.7 3.2 3.2 0 0 0 7 14z"/><path d="M8 18h.01M12 17h.01M16 18h.01M10 21h.01M14 21h.01" stroke-width="2.4"/>'),
+  storm: WI('<path d="M7 14h10a4 4 0 0 0 .4-7.9A6 6 0 0 0 6.2 7.7 3.2 3.2 0 0 0 7 14z"/><path d="M12.5 15l-2 3.5h3l-2 3.5"/>')
 };
-function wxInfo(code, isDay = 1) { const w = WX[code] || ['알 수 없음', '🌡️']; return { text: w[0], icon: !isDay && w[2] ? w[2] : w[1] }; }
+const WX = {
+  0: ['맑음', 'sun', 'moon'], 1: ['대체로 맑음', 'partly', 'moon'], 2: ['구름 조금', 'partly', 'cloud'], 3: ['흐림', 'cloud'],
+  45: ['안개', 'fog'], 48: ['안개', 'fog'], 51: ['이슬비', 'rain'], 53: ['이슬비', 'rain'], 55: ['이슬비', 'rain'],
+  56: ['어는 비', 'rain'], 57: ['어는 비', 'rain'], 61: ['비', 'rain'], 63: ['비', 'rain'], 65: ['강한 비', 'rain'],
+  66: ['어는 비', 'rain'], 67: ['어는 비', 'rain'], 71: ['눈', 'snow'], 73: ['눈', 'snow'], 75: ['많은 눈', 'snow'], 77: ['싸락눈', 'snow'],
+  80: ['소나기', 'rain'], 81: ['소나기', 'rain'], 82: ['강한 소나기', 'storm'], 85: ['눈 소나기', 'snow'], 86: ['눈 소나기', 'snow'],
+  95: ['뇌우', 'storm'], 96: ['우박 뇌우', 'storm'], 99: ['우박 뇌우', 'storm']
+};
+function wxInfo(code, isDay = 1) { const w = WX[code] || ['알 수 없음', 'cloud']; return { text: w[0], icon: WICON[!isDay && w[2] ? w[2] : w[1]] }; }
 async function loadWeather() {
   const w = S.settings.weather; if (!w) return;
   try { S.wx = await call('weather:get', { lat: w.lat, lon: w.lon }); S.wxErr = ''; }
@@ -432,7 +447,7 @@ function weatherCard() {
   for (let k = 0; k < 6; k++) {
     const i = idx + k * 2; if (i >= hr.time.length) break;
     const hh = Number(hr.time[i].slice(11, 13));
-    hours.push(`<div>${hh}시<span class="e">${wxInfo(hr.weather_code[i], hh >= 7 && hh < 18 ? 1 : 0).icon}</span><b>${Math.round(hr.temperature_2m[i])}°</b>${hr.precipitation_probability[i] >= 30 ? `<span style="color:#3b7ddd">${hr.precipitation_probability[i]}%</span>` : ''}</div>`);
+    hours.push(`<div>${hh}시<span class="e">${wxInfo(hr.weather_code[i], hh >= 7 && hh < 18 ? 1 : 0).icon}</span><b>${Math.round(hr.temperature_2m[i])}°</b>${hr.precipitation_probability[i] >= 30 ? `<span class="rainp">${hr.precipitation_probability[i]}%</span>` : ''}</div>`);
   }
   return `<div class="card"><div class="wx"><div class="ico">${info.icon}</div>
     <div class="grow"><div class="row" style="gap:6px;align-items:baseline"><span class="temp">${Math.round(c.temperature_2m)}°</span><span>${info.text}</span></div>
@@ -640,8 +655,8 @@ function vNotion() {
         case 'callout': h += `<div class="nb callout">${tx}</div>`; break;
         case 'toggle': h += `<div class="nb">▸ ${tx}</div>`; break;
         case 'divider': h += '<hr class="nb">'; break;
-        case 'child_page': h += `<div class="nb link" data-a="n-sub" data-kind="page" data-id="${b.id}" data-name="${tx}">📄 ${tx}</div>`; break;
-        case 'child_database': h += `<div class="nb link" data-a="n-sub" data-kind="database" data-id="${b.id}" data-name="${tx}">🗂 ${tx || '데이터베이스'}</div>`; break;
+        case 'child_page': h += `<div class="nb link" data-a="n-sub" data-kind="page" data-id="${b.id}" data-name="${tx}">${tx}</div>`; break;
+        case 'child_database': h += `<div class="nb link" data-a="n-sub" data-kind="database" data-id="${b.id}" data-name="${tx}">${tx || '데이터베이스'} <span class="faint small">DB</span></div>`; break;
         case 'paragraph': h += tx ? `<div class="nb">${tx}</div>` : '<div class="nb" style="height:8px"></div>'; break;
         default: if (tx) h += `<div class="nb">${tx}</div>`;
       }
@@ -736,8 +751,8 @@ function vSet() {
     <div class="field"><label>통합 토큰 ${S.n.connected ? '(변경할 때만 입력)' : ''}</label><input class="input" id="n-token" type="password" placeholder="ntn_..."></div>
     <div class="row" style="justify-content:flex-end;gap:6px">${S.n.connected ? `<button class="btn danger" data-a="n-disconnect">연결 해제</button>` : ''}<button class="btn" data-a="n-save">토큰 저장</button></div>
     <details><summary class="small muted" style="cursor:pointer;margin-top:8px">노션 연동 설정 방법</summary><div class="guide"><ol>
-    <li><b>notion.so/profile/integrations</b> 에서 새 통합(내부)을 만들고 기능에서 콘텐츠 읽기, 업데이트, 삽입을 켭니다.</li>
-    <li>내부 통합 시크릿(ntn_로 시작)을 복사해 위에 붙여넣습니다.</li>
+    <li>노션 개발자 포털(<b>app.notion.com/developers/connections</b>)에서 새 내부 연결을 만들고 인증 방식은 API 토큰을 고릅니다.</li>
+    <li>구성(Configuration) 탭의 API 토큰을 복사해 위에 붙여넣습니다.</li>
     <li>DeskMate에서 볼 노션 페이지마다 오른쪽 위 ⋯ → <b>연결</b>에서 방금 만든 통합을 추가합니다. 상위 페이지에 연결하면 하위 페이지도 함께 연결됩니다.</li>
     <li>아래 보기 추가에 페이지 링크를 붙여넣으면 페이지인지 데이터베이스인지 자동으로 판별합니다.</li></ol></div></details>`;
 
@@ -1129,6 +1144,7 @@ async function init() {
   const d = await call('data:get');
   Object.assign(S, { settings: d.settings, memo: d.memo || '', ddays: d.ddays || [], focus: d.focus || { days: {} }, version: d.version });
   P.remain = pomoLen('focus');
+  if (!S.settings.formalV1) { S.settings.accent = 'navy'; S.settings.formalV1 = true; saveSettings(); }
   S._day = todayStr();
   [S.g, S.n] = await Promise.all([call('google:status'), call('notion:status')]);
   applyTheme(); wire(); render(); startTimers();

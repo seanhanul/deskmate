@@ -347,3 +347,136 @@ body.dark .tile { background: color-mix(in srgb, var(--accent) 18%, var(--card))
 .list-scroll::-webkit-scrollbar-thumb { background: var(--line); border-radius: 6px; }
 .card.tasks .item { padding: 6px 2px; }
 .card.tasks .add-bar { margin-top: 6px; }
+
+/* =========================================================
+   심플 포멀 테마 (v1.5)
+   무채색 바탕, 얇은 테두리, 작은 모서리, 그림자 없음
+   ========================================================= */
+:root {
+  --accent: #24406e;
+  --bg: #f3f4f6;
+  --card: #ffffff;
+  --line: #e2e5ea;
+  --text: #1f2329;
+  --sub: #5c6370;
+  --faint: #9aa1ad;
+  --danger: #b4363f;
+  --ok: #2e6a4b;
+  --radius: 6px;
+  --shadow: none;
+}
+body.dark {
+  --bg: #151619;
+  --card: #1c1d21;
+  --line: #2c2e34;
+  --text: #e6e7ea;
+  --sub: #a1a6b0;
+  --faint: #6c717c;
+}
+body { font-family: "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; letter-spacing: -0.1px; }
+
+/* 제목줄 */
+.titlebar { padding: 10px 10px 8px 14px; border-bottom: 1px solid var(--line); background: var(--card); }
+.logo { width: 24px; height: 24px; border-radius: 5px; box-shadow: none; background: var(--accent); position: relative; }
+.logo::after { content: "D"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 13px; }
+.brand-main { font-size: 13px; font-weight: 600; }
+.brand-sub { font-size: 10.5px; }
+.icon-btn { border-radius: 4px; width: 26px; height: 26px; }
+.icon-btn svg { width: 15px; height: 15px; }
+
+/* 탭: 밑줄형 */
+.tabs { margin: 0; padding: 0 6px; background: var(--card); border-radius: 0; border-bottom: 1px solid var(--line); gap: 0; }
+.tab { border-radius: 0; padding: 7px 0 6px; font-size: 10.5px; border-bottom: 2px solid transparent; margin-bottom: -1px; gap: 2px; }
+.tab svg { width: 15px; height: 15px; }
+.tab.active { background: transparent; color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
+.tab.active svg { color: var(--accent); }
+
+main { padding: 10px 10px 4px; }
+.card { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: none; padding: 11px 12px; }
+.card h3 { font-size: 12.5px; font-weight: 600; }
+
+/* 상단 타일 */
+.tile, body.dark .tile { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; }
+.tile.click:hover { filter: none; border-color: var(--sub); }
+.tile .value { color: var(--text); font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 4px; }
+.tile .label { font-size: 10.5px; }
+.mini, body.dark .mini { background: var(--card); border: 1px solid var(--line); }
+.mini .value { color: var(--text); font-weight: 700; }
+
+/* 날씨 아이콘 */
+.wi { width: 1em; height: 1em; display: inline-block; vertical-align: -0.12em; color: var(--sub); }
+.tile .value .wi { width: 17px; height: 17px; }
+.wx .ico { font-size: 30px; line-height: 1; color: var(--sub); }
+.wx .temp { font-weight: 700; }
+.wx-hours .e { font-size: 17px; color: var(--sub); }
+.rainp { color: var(--accent); }
+.mini-items .wi { width: 15px; height: 15px; }
+
+/* 목록과 입력 */
+.check { border-radius: 3px; width: 16px; height: 16px; border-width: 1.5px; }
+.check.on::after { width: 8px; height: 4px; }
+.item { border-bottom-color: var(--line); }
+.progress { height: 4px; border-radius: 2px; }
+.progress > div { border-radius: 2px; }
+.input, select.input, textarea.input { border-radius: 4px; background: var(--card); border-color: var(--line); padding: 6px 9px; }
+.input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 15%, transparent); }
+.btn { border-radius: 4px; padding: 6px 12px; font-weight: 600; }
+.btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+.btn.ghost:hover { border-color: var(--accent); filter: none; }
+.btn.line { border-radius: 4px; }
+.btn.danger { border-radius: 4px; }
+.chip { border-radius: 4px; padding: 1px 8px; }
+.chip.active { background: var(--accent); border-color: var(--accent); }
+.chip.today { background: transparent; border: 1px solid var(--line); color: var(--sub); }
+.badge { border-radius: 3px; }
+.badge.dday { background: transparent; border: 1px solid var(--line); color: var(--text); }
+.badge.urgent, body.dark .badge.urgent { background: transparent; border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent); color: var(--danger); }
+.act { border-radius: 4px; }
+.notice, body.dark .notice { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.guide { border-radius: 4px; border: 1px solid var(--line); background: var(--bg); }
+.vcard { border-radius: var(--radius); }
+
+/* 일정 */
+.ev-c i, .ev .bar { border-radius: 1px; }
+.day-head { font-weight: 600; }
+
+/* 달력 */
+.cal-cell { border-radius: 4px; }
+.cal-cell .num { font-weight: 500; }
+.cal-cell.today .num { background: transparent; color: var(--accent); font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--accent); }
+.cal-cell.sel { background: var(--accent); }
+.cal-dow.sun, .cal-cell.sun .num { color: #b4363f; }
+.cal-dow.sat, .cal-cell.sat .num { color: #2f5d9a; }
+
+/* 팝업 */
+.modal-bg { background: rgba(20, 22, 28, .32); }
+.modal { border-radius: 8px; border: 1px solid var(--line); box-shadow: 0 8px 30px rgba(0,0,0,.18); }
+.addbox { border-radius: 4px; border: 1px solid var(--line); }
+
+/* 집중 */
+.pomo-time { font-weight: 600; letter-spacing: 0; }
+.pomo-btns .btn { min-width: 78px; }
+.bars .b i { background: color-mix(in srgb, var(--accent) 22%, var(--line)); border-radius: 2px; }
+.bars .b.today i { background: var(--accent); }
+
+/* D-day */
+.dday-big .num { font-weight: 700; color: var(--text); letter-spacing: 0; }
+
+/* 설정 */
+.switch { width: 32px; height: 18px; }
+.switch::after { width: 14px; height: 14px; }
+.switch.on::after { left: 16px; }
+.swatch { border-radius: 4px; width: 20px; height: 20px; }
+.swatch.on { border-color: var(--bg); box-shadow: 0 0 0 2px var(--text); }
+.dow-toggle button { border-radius: 3px; }
+
+/* 상태줄 */
+.statusbar { border-top: 1px solid var(--line); background: var(--card); padding: 5px 14px 6px; }
+
+/* 미니 모드 */
+body.mini-mode .minibar { background: var(--card); border: 1px solid var(--line); }
+.mini-items .mi.pomo b { color: var(--accent); }
+body.dark .btn:not(.line):not(.danger):not(.ghost), body.dark .chip.active, body.dark .dow-toggle button.on { color: #121418; }
+body.dark .check.on::after { border-color: #121418; }
+body.dark .cal-cell.sel .num { color: #121418 !important; }
+body.dark .cal-cell.sel .marks { color: #121418; }
