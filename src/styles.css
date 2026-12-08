@@ -503,3 +503,9 @@ img.logo::after { content: none; }
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-3px) rotate(3deg); } }
 .card.work .ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--sub); }
 .card.work .ends b { color: var(--text); font-weight: 600; }
+
+/* v1.7: 탭 6개 정렬, 오늘 탭 전체 스크롤, 할 일 고정 높이 */
+.tabs { grid-template-columns: repeat(6, 1fr); }
+.card.tasks { flex: none; height: 300px; }
+.tile .value .cond { font-size: 12px; font-weight: 500; color: var(--sub); }
+.notice.row { padding: 10px 12px; }

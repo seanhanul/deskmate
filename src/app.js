@@ -217,9 +217,8 @@ function render() {
   const st = v.scrollTop;
   const mst = $('.modal-body')?.scrollTop || 0;
   const fn = { todo: vTodo, cal: vCal, notion: vNotion, memo: vMemo, dday: vDday, set: vSet }[S.tab];
-  v.classList.toggle('fit', S.tab === 'todo');
   v.innerHTML = fn();
-  if (S.tab === S._lastTab) v.scrollTop = st;
+  v.scrollTop = S.tab === S._lastTab ? st : 0;
   S._lastTab = S.tab;
   const mb = $('.modal-body'); if (mb) mb.scrollTop = mst;
   afterRender();
@@ -243,8 +242,8 @@ function afterRender() {
 }
 
 function needGoogle() {
-  if (!S.g.hasClient) return `<div class="notice"><b>Google 연동이 필요합니다.</b><br>설정 탭의 고급 항목에서 Google 클라이언트를 입력한 뒤 연결해 주세요.<br><br><button class="btn" data-a="goto" data-tab="set">설정으로 이동</button></div>`;
-  return `<div class="notice"><b>Google 계정이 연결되지 않았습니다.</b><br>버튼을 누르면 브라우저에서 로그인 화면이 열립니다.<br><br><button class="btn" data-a="g-connect">Google 연결</button></div>`;
+  if (!S.g.hasClient) return `<div class="notice row between"><span>Google 미연결</span><button class="btn" data-a="goto" data-tab="set">설정</button></div>`;
+  return `<div class="notice row between"><span>Google 미연결</span><button class="btn" data-a="g-connect">Google 연결</button></div>`;
 }
 
 function leaveText() {
@@ -277,8 +276,8 @@ function topTiles() {
   let wx = `<div class="tile"><div class="label">날씨</div><div class="value faint" style="font-size:12px">${S.wxErr ? '불러오기 실패' : '불러오는 중'}</div></div>`;
   if (S.wx) {
     const c = S.wx.current, dl = S.wx.daily, info = wxInfo(c.weather_code, c.is_day);
-    wx = `<button class="tile click" data-a="wx-open" title="날씨 자세히"><div class="label">${esc((S.settings.weather || {}).name || '날씨')} ${info.text}</div>
-      <div class="value">${info.icon} ${Math.round(c.temperature_2m)}°</div><div class="sub">${Math.round(dl.temperature_2m_min[0])}° / ${Math.round(dl.temperature_2m_max[0])}° 강수 ${dl.precipitation_probability_max[0] ?? 0}%</div></button>`;
+    wx = `<button class="tile click" data-a="wx-open" title="날씨 자세히"><div class="label">${esc((S.settings.weather || {}).name || '날씨')}</div>
+      <div class="value">${info.icon} ${Math.round(c.temperature_2m)}° <span class="cond">${info.text}</span></div><div class="sub">${Math.round(dl.temperature_2m_min[0])}° / ${Math.round(dl.temperature_2m_max[0])}° 강수 ${dl.precipitation_probability_max[0] ?? 0}%</div></button>`;
   }
   const dd = pinned
     ? `<button class="tile click" data-a="goto" data-tab="dday"><div class="label">${esc(pinned.name)}</div><div class="value">${ddayText(pinned.date)}</div><div class="sub">${dayLabel(pinned.date)}</div></button>`
@@ -400,8 +399,7 @@ function vCal() {
     h += `<button class="cal-cell ${d.getMonth() !== m - 1 ? 'other' : ''} ${s === t ? 'today' : ''} ${s === S.calPopup ? 'sel' : ''} ${d.getDay() === 0 ? 'sun' : d.getDay() === 6 ? 'sat' : ''}" data-a="cal-pick" data-d="${s}">
       <span class="num">${d.getDate()}</span><span class="marks">${dots}${star}</span></button>`;
   }
-  h += `</div><div class="legend"><span>● 일정</span><span>☆ 남은 할 일</span><span>★ 모두 완료</span></div>
-    <div class="small faint" style="text-align:center;margin-top:4px">날짜를 누르면 일정과 할 일이 열립니다</div></div>`;
+  h += `</div></div>`;
   if (S.calPopup) h += calPopup(S.calPopup);
   return h;
 }
@@ -527,16 +525,16 @@ async function loadNotion() {
 }
 
 function vNotion() {
-  if (!S.n.connected) return `<div class="notice"><b>노션이 연결되지 않았습니다.</b><br>설정 탭에서 노션 통합 토큰을 입력하고 보고 싶은 페이지나 데이터베이스를 추가해 주세요.<br><br><button class="btn" data-a="goto" data-tab="set">설정으로 이동</button></div>`;
+  if (!S.n.connected) return `<div class="notice row between"><span>노션 미연결</span><button class="btn" data-a="goto" data-tab="set">설정</button></div>`;
   const views = S.settings.notionViews || [];
-  if (!views.length) return `<div class="notice">설정 탭의 노션 항목에서 페이지나 데이터베이스 링크를 추가해 주세요.<br><br><button class="btn" data-a="goto" data-tab="set">설정으로 이동</button></div>`;
+  if (!views.length) return `<div class="notice row between"><span>표시할 페이지 없음</span><button class="btn" data-a="goto" data-tab="set">설정</button></div>`;
   const cv = currentView();
   let h = `<div class="nview-chips">${views.map(v => `<button class="chip ${v.id === cv.id && !S.notionStack.length ? 'active' : ''}" data-a="nview" data-id="${v.id}">${esc(v.name)}</button>`).join('')}</div>`;
   const top = S.notionStack[S.notionStack.length - 1];
   h += '<div class="card">';
   if (top) h += `<button class="link-btn small row" data-a="n-back" style="margin-bottom:6px">${I.back.replace('<svg', '<svg width="13" height="13"')} 뒤로</button>`;
   if (S.notionLoading && !S.notionData) return h + '<div class="empty">불러오는 중…</div></div>';
-  if (S.notionErr) return h + `<div class="empty" style="color:var(--danger)">${esc(S.notionErr)}<br><span class="small faint">페이지가 통합에 연결되어 있는지 확인해 주세요 (노션 페이지 ⋯ 메뉴 → 연결)</span></div></div>`;
+  if (S.notionErr) return h + `<div class="empty" style="color:var(--danger)">${esc(S.notionErr)}</div></div>`;
   const D = S.notionData;
   if (!D) return h + '<div class="empty">불러오는 중…</div></div>';
   h += `<div class="row between" style="margin-bottom:4px"><h3 style="margin:0" class="ellipsis">${esc(D.title || D.view.name)}</h3><button class="act" title="노션에서 열기" data-a="open" data-url="${esc(D.url)}">${I.open}</button></div>`;
@@ -590,7 +588,7 @@ function vNotion() {
 function vMemo() {
   const pages = (S.settings.notionViews || []).filter(v => v.kind === 'page');
   return `<div class="card"><div class="row between" style="margin-bottom:6px"><h3 style="margin:0">메모장</h3><span class="small faint" id="memo-count">${S.memo.length}자</span></div>
-    <textarea class="input memo" id="memo" placeholder="떠오르는 생각을 적어 두세요. 자동 저장됩니다."></textarea>
+    <textarea class="input memo" id="memo" placeholder="메모"></textarea>
     ${S.n.connected && pages.length ? `<div class="row" style="margin-top:8px"><select class="input grow" id="memo-target">${pages.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><button class="btn ghost" data-a="memo-to-notion">노션으로 보내기</button></div>` : ''}
   </div>`;
 }
@@ -603,7 +601,7 @@ function vDday() {
   h += `<div class="card"><h3>D-day 목록</h3><div class="list">`;
   h += list.length ? list.map(d => `<div class="item"><button class="act" title="할 일 탭 상단에 고정" data-a="dd-pin" data-id="${d.id}" style="color:${d.pinned ? 'var(--accent)' : 'var(--faint)'}">${d.pinned ? I.star : I.starO}</button>
       <div class="title">${esc(d.name)}<div class="small faint">${dayLabel(d.date)}</div></div><span class="badge dday">${ddayText(d.date)}</span>
-      <div class="acts"><button class="act del" data-a="dd-del" data-id="${d.id}">${I.trash}</button></div></div>`).join('') : '<div class="empty">기다리는 날을 추가해 보세요</div>';
+      <div class="acts"><button class="act del" data-a="dd-del" data-id="${d.id}">${I.trash}</button></div></div>`).join('') : '<div class="empty">없음</div>';
   h += `</div><div class="field" style="margin-top:10px"><input class="input" id="dd-name" placeholder="무슨 날인가요?" data-enter="dd-add"></div>
     <div class="row"><input class="input grow" type="date" id="dd-date" value="${todayStr()}"><button class="btn" data-a="dd-add">추가</button></div></div>`;
   return h;
@@ -625,14 +623,14 @@ function vSet() {
     <div class="set-row"><span>출근 시간</span><input class="input" type="time" value="${esc(s.workStart || '09:00')}" data-change="set-workstart" style="width:130px"></div>
     <div class="set-row"><span>퇴근 시간</span><input class="input" type="time" value="${esc(s.workEnd)}" data-change="set-workend" style="width:130px"></div>
     <div class="set-row"><span>근무 요일</span><div class="dow-toggle">${DOW.map((d, i) => `<button class="${(s.workDays || []).includes(i) ? 'on' : ''}" data-a="set-dow" data-i="${i}">${d}</button>`).join('')}</div></div>
-    <div class="set-row"><span>출근길 이미지</span><div class="row"><img src="${esc(s.walkerImg || '../assets/icon.png')}" style="width:28px;height:28px;object-fit:contain">
+    <div class="set-row"><span>퇴근길 이미지</span><div class="row"><img src="${esc(s.walkerImg || '../assets/icon.png')}" style="width:28px;height:28px;object-fit:contain">
       <label class="btn line" style="cursor:pointer">바꾸기<input type="file" accept="image/*" data-change="walker-file" style="display:none"></label>
       ${s.walkerImg ? '<button class="btn line" data-a="walker-reset">기본</button>' : ''}</div></div>
   </div>`;
 
   h += `  <div class="card"><h3>날씨</h3>
     <div class="set-row"><span>지역</span><span class="bold">${esc((s.weather || {}).name || '없음')}</span></div>
-    <div class="add-bar"><input class="input grow" id="wx-q" placeholder="동 이름으로 검색 (예: 범어동, 역삼동)" data-enter="wx-search"><button class="btn line" data-a="wx-search">검색</button></div>
+    <div class="add-bar"><input class="input grow" id="wx-q" placeholder="동 이름 (예: 범어동)" data-enter="wx-search"><button class="btn line" data-a="wx-search">검색</button></div>
     ${S.wxResults ? `<div class="checks" style="margin-top:8px">${S.wxResults.length ? S.wxResults.map((r, i) => `<button class="chip" data-a="wx-pick" data-i="${i}">${esc(r.name)} <span class="faint">${esc(r.admin)}</span></button>`).join('') : '<span class="small faint">검색 결과가 없습니다</span>'}</div>` : ''}
   </div>`;
 
@@ -642,7 +640,7 @@ function vSet() {
     <div class="row" style="justify-content:flex-end;gap:6px">
       ${S.g.connected ? `<button class="btn danger" data-a="g-disconnect">연결 해제</button>` : `<button class="btn" data-a="g-connect" ${S.g.hasClient ? '' : 'disabled'}>Google 계정 연결</button>`}
     </div>
-    ${!S.g.connected ? `<div class="small faint" style="margin-top:6px;line-height:1.6">브라우저에서 Google 로그인 후 권한을 허용하면 연결됩니다. "Google에서 확인하지 않은 앱" 화면이 나오면 고급 → 이동을 누르세요. 일정과 할 일은 이 PC에서만 처리됩니다.</div>` : ''}`;
+`;
   if (S.g.connected && S.calendars.length) {
     const sel = s.calendars || [];
     h += `<div class="section-label">표시할 캘린더</div><div class="checks">${S.calendars.map(c => {
@@ -652,8 +650,7 @@ function vSet() {
     if (S.taskLists.length) h += `<div class="set-row" style="margin-top:6px"><span>기본 할 일 목록</span><select class="input" data-change="set-tasklist" style="max-width:150px">${S.taskLists.map(l => `<option value="${esc(l.id)}" ${l.id === (s.taskListId || S.listId) ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>`;
     h += `<div class="set-row"><span>오늘 화면에 날짜 없는 할 일 표시</span>${sw(s.showUndatedTasks, 'set-toggle', 'data-k="showUndatedTasks"')}</div>`;
   }
-  h += `<details ${S.g.builtin ? '' : 'open'}><summary class="small muted" style="cursor:pointer;margin-top:8px">고급: 내 OAuth 클라이언트 사용</summary><div class="guide">
-    ${S.g.builtin ? '기본 내장 클라이언트 대신 직접 만든 클라이언트를 쓰고 싶을 때만 입력하세요. 비우고 저장하면 내장 클라이언트로 돌아갑니다.' : 'Google Cloud에서 데스크톱 앱 유형 OAuth 클라이언트를 만들고 Calendar API와 Tasks API를 켠 뒤 입력하세요.'}
+  h += `<details ${S.g.builtin ? '' : 'open'}><summary class="small muted" style="cursor:pointer;margin-top:8px">고급</summary><div class="guide">
     <div class="field"><label>클라이언트 ID ${S.g.custom ? '(사용 중)' : ''}</label><input class="input" id="g-id" value="${esc(S.g.clientId)}" placeholder="xxxx.apps.googleusercontent.com"></div>
     <div class="field"><label>클라이언트 보안 비밀번호</label><input class="input" id="g-secret" type="password" placeholder="GOCSPX-..."></div>
     <div class="row" style="justify-content:flex-end"><button class="btn line" data-a="g-save">저장</button></div></div></details></div>`;
@@ -661,40 +658,35 @@ function vSet() {
   // Notion
   h += `<div class="card"><h3>노션</h3>
     <div class="set-row"><span>상태</span><span style="color:${S.n.connected ? 'var(--ok)' : ''}" class="${S.n.connected ? '' : 'muted'}">${S.n.connected ? '연결됨' : '미연결'}</span></div>
-    <div class="field"><label>통합 토큰 ${S.n.connected ? '(변경할 때만 입력)' : ''}</label><input class="input" id="n-token" type="password" placeholder="ntn_..."></div>
+    <div class="field"><label>토큰</label><input class="input" id="n-token" type="password" placeholder="ntn_..."></div>
     <div class="row" style="justify-content:flex-end;gap:6px">${S.n.connected ? `<button class="btn danger" data-a="n-disconnect">연결 해제</button>` : ''}<button class="btn" data-a="n-save">토큰 저장</button></div>
-    <details><summary class="small muted" style="cursor:pointer;margin-top:8px">노션 연동 설정 방법</summary><div class="guide"><ol>
-    <li>노션 개발자 포털(<b>app.notion.com/developers/connections</b>)에서 새 내부 연결을 만들고 인증 방식은 API 토큰을 고릅니다.</li>
-    <li>구성(Configuration) 탭의 API 토큰을 복사해 위에 붙여넣습니다.</li>
-    <li>DeskMate에서 볼 노션 페이지마다 오른쪽 위 ⋯ → <b>연결</b>에서 방금 만든 통합을 추가합니다. 상위 페이지에 연결하면 하위 페이지도 함께 연결됩니다.</li>
-    <li>아래 보기 추가에 페이지 링크를 붙여넣으면 페이지인지 데이터베이스인지 자동으로 판별합니다.</li></ol></div></details>`;
+`;
 
-  h += `<div class="section-label" style="margin-top:12px">노션 탭에 표시할 페이지</div>`;
+  h += `<div class="section-label" style="margin-top:12px">페이지</div>`;
   for (const [i, v] of (s.notionViews || []).entries()) {
     h += `<div class="vcard"><div class="row between"><input class="input grow" value="${esc(v.name)}" data-change="v-name" data-id="${v.id}" style="font-weight:600">
       <span class="badge">${v.kind === 'database' ? 'DB' : '페이지'}</span>
       <button class="act" data-a="v-up" data-i="${i}">${I.up}</button><button class="act" data-a="v-down" data-i="${i}">${I.down}</button><button class="act del" data-a="v-del" data-id="${v.id}">${I.trash}</button></div>`;
     if (v.kind === 'database') {
       if (!v.props) {
-        h += `<div class="small muted" style="margin-top:6px">상태와 날짜 속성을 고르려면 속성을 불러오세요. 현재 상태 속성: ${esc(v.statusProp || '없음')}, 날짜 속성: ${esc(v.dateProp || '없음')}</div>
-          <button class="btn line" style="margin-top:6px" data-a="v-props" data-id="${v.id}" ${S.n.connected ? '' : 'disabled'}>속성 불러오기</button>`;
+        h += `<button class="btn line" style="margin-top:6px" data-a="v-props" data-id="${v.id}" ${S.n.connected ? '' : 'disabled'}>속성 불러오기</button>`;
       } else {
         const stProps = v.props.filter(p => p.type === 'status' || p.type === 'select');
         const dtProps = v.props.filter(p => p.type === 'date');
         const stOpts = (v.props.find(p => p.name === v.statusProp) || {}).options || [];
         h += `<div class="set-row"><span class="small">상태 속성</span><select class="input" data-change="v-status" data-id="${v.id}"><option value="">없음</option>${stProps.map(p => `<option ${p.name === v.statusProp ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
-          <div class="set-row"><span class="small">날짜(정렬, D-day)</span><select class="input" data-change="v-date" data-id="${v.id}"><option value="">없음</option>${dtProps.map(p => `<option ${p.name === v.dateProp ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>`;
-        if (stOpts.length) h += `<div class="small muted" style="margin:4px 0">숨길 상태 (누르면 전환)</div><div class="checks">${stOpts.map(o => `<button class="chip ${(v.hideStatuses || []).includes(o) ? '' : 'active'}" data-a="v-hide" data-id="${v.id}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+          <div class="set-row"><span class="small">날짜 속성</span><select class="input" data-change="v-date" data-id="${v.id}"><option value="">없음</option>${dtProps.map(p => `<option ${p.name === v.dateProp ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>`;
+        if (stOpts.length) h += `<div class="small muted" style="margin:4px 0">표시할 상태</div><div class="checks">${stOpts.map(o => `<button class="chip ${(v.hideStatuses || []).includes(o) ? '' : 'active'}" data-a="v-hide" data-id="${v.id}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
         const extraCand = v.props.filter(p => !['title', 'relation', 'rollup', 'files'].includes(p.type) && p.name !== v.statusProp && p.name !== v.dateProp);
-        h += `<div class="small muted" style="margin:8px 0 4px">함께 표시할 속성</div><div class="checks">${extraCand.map(p => `<button class="chip ${(v.extraProps || []).includes(p.name) ? 'active' : ''}" data-a="v-extra" data-id="${v.id}" data-o="${esc(p.name)}">${esc(p.name)}</button>`).join('')}</div>`;
+        h += `<div class="small muted" style="margin:8px 0 4px">표시할 속성</div><div class="checks">${extraCand.map(p => `<button class="chip ${(v.extraProps || []).includes(p.name) ? 'active' : ''}" data-a="v-extra" data-id="${v.id}" data-o="${esc(p.name)}">${esc(p.name)}</button>`).join('')}</div>`;
       }
     }
     h += '</div>';
   }
-  h += `<div class="add-bar"><input class="input grow" id="v-new" placeholder="노션 페이지나 DB 링크 붙여넣기" data-enter="v-add"><button class="btn" data-a="v-add" ${S.n.connected ? '' : 'disabled'}>추가</button></div></div>`;
+  h += `<div class="add-bar"><input class="input grow" id="v-new" placeholder="노션 링크" data-enter="v-add"><button class="btn" data-a="v-add" ${S.n.connected ? '' : 'disabled'}>추가</button></div></div>`;
 
   h += `<div class="card"><div class="set-row"><span>자동 새로고침</span><select class="input" data-change="set-refresh">${[1, 5, 10, 30].map(n => `<option value="${n}" ${s.refreshMin == n ? 'selected' : ''}>${n}분마다</option>`).join('')}</select></div>
-    <div class="small faint" style="text-align:center;margin-top:6px">DeskMate ${esc(S.version)}</div></div>`;
+    <div class="row between small faint" style="margin-top:6px"><span>DeskMate ${esc(S.version)}</span><button class="link-btn small" data-a="open" data-url="https://seanhanul.github.io/deskmate/#start">도움말</button></div></div>`;
   return h;
 }
 
@@ -938,7 +930,8 @@ const changes = {
       im.onload = async () => {
         const N = 96, c = document.createElement('canvas'); c.width = c.height = N;
         const k = Math.min(N / im.width, N / im.height), w = im.width * k, h = im.height * k;
-        c.getContext('2d').drawImage(im, (N - w) / 2, (N - h) / 2, w, h);
+        const g = c.getContext('2d'); g.drawImage(im, (N - w) / 2, (N - h) / 2, w, h);
+        removeFlatBg(g, N, (N - w) / 2, (N - h) / 2, w, h);
         S.settings.walkerImg = c.toDataURL('image/png'); await saveSettings(); render(); toast('이미지를 바꿨습니다');
       };
       im.onerror = () => toast('이미지를 읽을 수 없습니다');
@@ -952,6 +945,31 @@ const changes = {
   'v-status': async (el) => { viewById(el.dataset.id).statusProp = el.value; viewById(el.dataset.id).hideStatuses = []; await saveSettings(); render(); },
   'v-date': async (el) => { viewById(el.dataset.id).dateProp = el.value; await saveSettings(); }
 };
+
+// 이미지 테두리에 붙은 단색 배경(흰색 등)을 투명하게
+function removeFlatBg(g, N, ox, oy, w, h) {
+  const x0 = Math.ceil(ox), y0 = Math.ceil(oy), x1 = Math.floor(ox + w) - 1, y1 = Math.floor(oy + h) - 1;
+  const d = g.getImageData(0, 0, N, N), a = d.data;
+  const px = (x, y) => (y * N + x) * 4;
+  const corners = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => px(x, y));
+  if (corners.some(i => a[i + 3] < 250)) return; // 이미 투명 배경
+  const bg = [0, 1, 2].map(k => corners.reduce((s, i) => s + a[i + k], 0) / 4);
+  const dist = (i) => Math.hypot(a[i] - bg[0], a[i + 1] - bg[1], a[i + 2] - bg[2]);
+  if (corners.some(i => dist(i) > 40)) return; // 배경이 단색이 아니면 그대로
+  const seen = new Uint8Array(N * N), stack = [];
+  for (let x = x0; x <= x1; x++) stack.push([x, y0], [x, y1]);
+  for (let y = y0; y <= y1; y++) stack.push([x0, y], [x1, y]);
+  while (stack.length) {
+    const [x, y] = stack.pop();
+    if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+    const k = y * N + x; if (seen[k]) continue; seen[k] = 1;
+    const i = k * 4, dd = dist(i);
+    if (dd > 60) continue;
+    a[i + 3] = dd < 30 ? 0 : Math.round(a[i + 3] * (dd - 30) / 30);
+    if (dd < 30) stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+  }
+  g.putImageData(d, 0, 0);
+}
 
 async function addTask(inp, due) {
   const title = inp.value.trim(); if (!title) return;

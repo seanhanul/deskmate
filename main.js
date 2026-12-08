@@ -53,6 +53,7 @@ function loadData() {
   data.settings = { ...structuredClone(DEFAULT_DATA.settings), ...(d.settings || {}) };
   data.settings.pomo = { ...DEFAULT_DATA.settings.pomo, ...(d.settings?.pomo || {}) };
   data.focus = { days: {}, ...(d.focus || {}) };
+  if (!data.settings.widgetV2) { data.bounds = null; data.settings.widgetV2 = true; } // 기본 크기 변경 반영
   if (!data.settings.widgetV1) {
     data.settings.alwaysOnTop = false;
     data.settings.autoLaunch = true;
@@ -88,7 +89,7 @@ let win = null;
 let tray = null;
 let quitting = false;
 
-const DEF_W = 360, DEF_H = 600, MARGIN = 12;
+const DEF_W = 360, DEF_H = 610, MARGIN = 12;
 function bottomRight(w, h) {
   const { workArea: wa } = screen.getPrimaryDisplay();
   return { x: wa.x + wa.width - w - MARGIN, y: wa.y + wa.height - h - MARGIN, width: w, height: h };
