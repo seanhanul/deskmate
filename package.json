@@ -63,5 +63,8 @@
     "type": "git",
     "url": "https://github.com/seanhanul/deskmate.git"
   },
-  "homepage": "https://seanhanul.github.io/deskmate/"
+  "homepage": "https://seanhanul.github.io/deskmate/",
+  "bugs": {
+    "url": "https://github.com/seanhanul/deskmate/issues"
+  }
 }
